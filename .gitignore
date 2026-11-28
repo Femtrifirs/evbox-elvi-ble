@@ -13,3 +13,11 @@ cache.json
 *.evb
 *.apk
 *.xapk
+
+# Android
+android/.gradle/
+android/build/
+android/*/build/
+android/local.properties
+*.iml
+.idea/
