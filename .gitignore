@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Persönliches und Fremdmaterial – nie veröffentlichen
+firmware_url.txt
+config.json
+cache.json
+*.log
+*.log.1
+*.jsonl
+*.evb
+*.apk
+*.xapk
