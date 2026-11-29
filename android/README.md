@@ -37,9 +37,13 @@ cd android
 ./gradlew :core:test :app:assembleDebug
 ```
 
-Die APK liegt dann unter `app/build/outputs/apk/debug/`. Ohne Android-SDK
-(`ANDROID_HOME` bzw. `local.properties` fehlt) wird `:app` übersprungen, `:core:test` läuft
-trotzdem.
+Die APK liegt dann unter `app/build/outputs/apk/debug/`. Das SDK wird über `ANDROID_HOME`
+oder eine Datei `local.properties` mit `sdk.dir=/Pfad/zum/Android/Sdk` gefunden (Android
+Studio legt sie beim Öffnen des Ordners `android/` an). Nur die Tests des Kerns, ohne SDK:
+
+```bash
+ELVI_CORE_ONLY=1 ./gradlew :core:test
+```
 
 Installieren: APK aufs Handy kopieren und öffnen (Installation aus unbekannten Quellen
 erlauben) oder per `adb install`.
