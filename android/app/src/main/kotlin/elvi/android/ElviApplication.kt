@@ -18,8 +18,6 @@ class ElviApplication : Application() {
     /** Wird von der Oberfläche gesetzt und bei jeder Änderung aufgerufen. */
     var listener: () -> Unit = {}
 
-    /** Vom Benutzer gewollte Pause; bleibt über Aus- und Einblenden der Oberfläche bestehen. */
-    var userPaused = false
 
     val app: ElviApp by lazy {
         val config = store.config()

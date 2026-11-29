@@ -62,8 +62,12 @@ Die Hersteller-App muss getrennt sein, solange diese App verbunden ist.
 
 ## Unterschiede zur Konsolenfassung
 
-- **Kein Firmware-Update.** Es wurde nie an einer echten Box ausgeführt und ist hier
-  bewusst nicht enthalten.
+- **Firmware-Update** wie in der Konsolenfassung: nur der Online-Weg auf 425v1, mit denselben
+  Prüfungen (Modell `G4-`, ältere Firmware, Box im WLAN, keine offenen Änderungen) und
+  doppelter Bestätigung. Die Adresse (`ftp://…/G4P0425B0425v1.evb`) liegt nicht bei der App;
+  sie wird in der Zeile „Firmware-Update“ unter „Adresse eintragen“ gespeichert. Danach ruht
+  die Verbindung, bis du sie im Menü fortsetzt. **Nie an einer echten Box ausgeführt**, siehe
+  [../docs/FIRMWARE.md](../docs/FIRMWARE.md) und den Abschnitt in der Haupt-README.
 - Kein Wechsel des Bluetooth-Adapters, kein Kopplungs-Agent und kein BlueZ-Sonderweg
   (`BREDR`): Android wählt für GATT selbst LE.
 - Die Verbindung läuft nur, solange die App im Vordergrund ist. Sind Änderungen
@@ -74,5 +78,5 @@ Die Hersteller-App muss getrennt sein, solange diese App verbunden ist.
 ## Gespeicherte Daten
 
 Alles im privaten Speicher der App (`allowBackup=false`, also auch nicht im Cloud-Backup):
-Kennung und Boxadresse (SharedPreferences, Klartext), `cache.json`, `backup.jsonl`,
+Kennung, Boxadresse und Firmware-Adresse (ggf. mit Zugangsdaten; SharedPreferences, Klartext), `cache.json`, `backup.jsonl`,
 `protokoll.log` (geschwärzt wie in der Konsolenfassung; Teilen nur nach Durchsicht).
