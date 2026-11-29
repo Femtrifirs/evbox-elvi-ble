@@ -20,9 +20,7 @@ dependencyResolutionManagement {
 rootProject.name = "evbox-elvi"
 include(":core")
 
-// :app braucht das Android-SDK. Ohne SDK (z. B. nur Kern-Tests auf einem Server) wird es
-// ausgelassen, damit `./gradlew :core:test` trotzdem läuft.
-val hasAndroidSdk = System.getenv("ANDROID_HOME") != null ||
-    System.getenv("ANDROID_SDK_ROOT") != null ||
-    file("local.properties").let { it.exists() && it.readText().contains("sdk.dir") }
-if (hasAndroidSdk) include(":app")
+// :app braucht das Android-SDK (ANDROID_HOME oder local.properties mit sdk.dir). Nur wer
+// ausdrücklich ELVI_CORE_ONLY=1 setzt, bekommt den Kern allein, z. B. für Tests auf einem
+// Rechner ohne SDK: ELVI_CORE_ONLY=1 ./gradlew :core:test
+if (System.getenv("ELVI_CORE_ONLY") != "1") include(":app")

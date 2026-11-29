@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class AppTest {
@@ -103,5 +104,35 @@ class AppTest {
         waitUntil(15) { "evb_ServerURL" in app.fresh }
         assertEquals("ws://everon.io/ocpp/", app.value("evb_ServerURL"))
         s.cancel()
+    }
+
+    @Test fun firmwareUpdateFlow() = runBlocking {
+        val s = scope()
+        val box = DemoBox(s, dropRate = 0.0, delayMs = 1, settleMs = 10)
+        val app = make(s, box)
+        app.refreshAll()
+        waitUntil { "evb_BootInfo" in app.fresh && app.link.online }
+        // ohne Adresse oder mit falscher Adresse: keine Freigabe
+        assertFailsWith<IllegalArgumentException> { app.firmwarePreflight() }
+        assertFailsWith<IllegalArgumentException> { app.setFirmwareUrl("http://x/G4P0425B0425v1.evb") }
+        app.setFirmwareUrl("ftp://u:pw@host:21/G4P0425B0425v1.evb")
+        assertEquals("G4-DEMO" to (420 to 1), app.firmwarePreflight())
+        app.firmwareUpdate()
+        waitUntil { box.received.any { it.getOrNull(2) == "UpdateFirmware" } }
+        waitUntil { app.link.paused && app.userPaused }
+        val req = box.received.first { it.getOrNull(2) == "UpdateFirmware" }[3] as Map<*, *>
+        assertEquals("ftp://u:pw@host:21/G4P0425B0425v1.evb", req["location"])
+        assertTrue(box.config.getValue("evb_BootInfo").contains("0425"))
+        // Zugangsdaten stehen nicht im Mitschnitt
+        assertTrue((app.store as MemoryStore).journalLines.none { ":pw@" in it })
+        s.cancel()
+    }
+
+    @Test fun firmwareRefusesNewerOrOtherModels() {
+        assertFailsWith<IllegalArgumentException> { Protocol.checkFirmwareTarget("EV-BOX,G4-WIFI,1,P0425B0425v1.x,,") }
+        assertFailsWith<IllegalArgumentException> { Protocol.checkFirmwareTarget("EV-BOX,G4Q-X,1,P0420B0420v1.x,,") }
+        assertFailsWith<IllegalArgumentException> { Protocol.checkFirmwareTarget("EV-BOX,G4-WIFI,1,unlesbar,,") }
+        assertEquals("G4-WIFI" to (420 to 1), Protocol.checkFirmwareTarget("EV-BOX,G4-WIFI,1,P0420B0420v1.x,,"))
+        assertEquals(428 to 2, Protocol.parseFirmwareVersion("P0420B0420v1.x 428v2"))
     }
 }

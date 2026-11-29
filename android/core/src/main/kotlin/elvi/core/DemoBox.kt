@@ -132,6 +132,11 @@ class DemoBox(
                 ok()
                 scope.launch { delay(delayMs * 30); drop() }
             }
+            action == "UpdateFirmware" -> {
+                send(listOf(3, uid, emptyMap<String, Any?>()))
+                config["evb_BootInfo"] = config.getValue("evb_BootInfo").replace("0420", "0425")
+                scope.launch { delay(delayMs * 30); drop() }
+            }
             action == "SendLocalList" -> {
                 for (entry in payload["localAuthorizationList"] as List<*>) {
                     entry as Map<*, *>

@@ -30,6 +30,13 @@ class ElviApp(
         private set
     var rebootNeeded = false
         private set
+    /** Adresse für das Firmware-Update. Liegt bewusst nicht beim Programm, sondern beim Benutzer. */
+    var firmwareUrl: String = store.config()["firmware_url"].orEmpty()
+        private set
+
+    /** Vom Benutzer (oder nach einem Firmware-Update) gewollte Pause der Verbindung. */
+    var userPaused = false
+
     var wifiTimeoutMs = 60_000L
     var wifiPollMs = 2_000L
 
@@ -272,6 +279,68 @@ class ElviApp(
             remember("cards", data)
             if ((tag in Protocol.parseWhitelist(data).cards) != add) throw JobFailed("Kartenliste der Box ist unverändert")
             log("$label: erledigt", "ok")
+        }
+    }
+
+    // ---------- Firmware ----------
+    fun setFirmwareUrl(url: String) {
+        val clean = url.trim()
+        if (clean.isNotEmpty()) Protocol.checkFirmwareUrl(clean)
+        firmwareUrl = clean
+        store.saveConfig(mapOf("firmware_url" to clean))
+    }
+
+    /** Voraussetzungen vor der Rückfrage. Gibt (Modell, aktuelle Version) zurück. */
+    fun firmwarePreflight(): Pair<String, Pair<Int, Int>> {
+        if (firmwareUrl.isEmpty()) throw IllegalArgumentException("Keine Firmware-Adresse hinterlegt (siehe docs/FIRMWARE.md)")
+        Protocol.checkFirmwareUrl(firmwareUrl)
+        if (!link.online) throw IllegalArgumentException("Firmware-Update nur bei stehender Verbindung")
+        if (link.pendingWrites().isNotEmpty()) throw IllegalArgumentException("Erst offene Änderungen abwarten oder verwerfen")
+        if ("evb_BootInfo" !in fresh) throw IllegalArgumentException("Aktuelle Version noch nicht gelesen (neu lesen)")
+        return Protocol.checkFirmwareTarget(value("evb_BootInfo"))
+    }
+
+    /** Der Box die Adresse der 425v1-Datei geben; sie lädt selbst über WLAN. */
+    fun firmwareUpdate() {
+        firmwarePreflight()
+        val url = firmwareUrl
+        val confirmedOn = link.connects
+        val label = "Firmware-Update auf 425v1"
+        submitWrite("firmware", label, once = true) { link ->
+            if (link.connects != confirmedOn) {
+                throw JobFailed("Verbindung war inzwischen weg - NICHT gesendet, bitte neu auslösen")
+            }
+            val boot = link.getConfig("evb_BootInfo")
+            try {
+                Protocol.checkFirmwareTarget(boot)
+            } catch (e: IllegalArgumentException) {
+                throw JobFailed("NICHT gesendet: ${e.message}")
+            }
+            val wifi = link.dataTransfer("evbWifiStatusGet")
+            remember("wifi", wifi)
+            if (Protocol.parseWifiStatus(wifi).code != "7") throw JobFailed("NICHT gesendet: Box ist nicht im WLAN")
+            store.backup(address, "firmware", boot, Protocol.FIRMWARE_ONLINE_FILE)
+            sent = true
+            var rejected = false
+            try {
+                link.call("UpdateFirmware", mapOf("location" to url, "retries" to 5,
+                    "retrieveDate" to "2000-01-01T00:00:00.000Z", "retryInterval" to 20))
+                log("Box hat den Update-Befehl angenommen", "ok")
+            } catch (e: NoAnswer) {
+                log("Update-Befehl gesendet, keine Bestätigung", "warn")
+            } catch (e: JobFailed) {
+                rejected = true
+                throw e
+            } finally {
+                if (!rejected) {
+                    // wie die App: Verbindung ruhen lassen, damit nichts dazwischenfunkt
+                    fresh.remove("evb_BootInfo")
+                    userPaused = true
+                    link.setPaused(true)
+                    log("Box NICHT stromlos machen!", "warn")
+                    log("Mind. 15 min warten, bis die LED ruhig ist, dann Verbindung fortsetzen und neu lesen", "warn")
+                }
+            }
         }
     }
 

@@ -247,4 +247,42 @@ object Protocol {
         }
         return t
     }
+
+    // ---------- Firmware (Online-Update wie in der Installationsansicht der Original-App) ----------
+    const val FIRMWARE_ONLINE_FILE = "G4P0425B0425v1.evb"
+    val FIRMWARE_ONLINE_VERSION = 425 to 1
+
+    /** Letztes Vorkommen von <Zahl>v<Zahl>, wie in der Original-App. */
+    fun parseFirmwareVersion(text: String?): Pair<Int, Int>? =
+        Regex("""(\d+)v(\d+)""").findAll(text ?: "").lastOrNull()?.let { it.groupValues[1].toInt() to it.groupValues[2].toInt() }
+
+    fun formatVersion(v: Pair<Int, Int>) = "${v.first}v${v.second}"
+
+    fun checkFirmwareUrl(url: String?): String {
+        if (url == null || !Regex("""ftp://[^\s"\\]+/""" + Regex.escape(FIRMWARE_ONLINE_FILE)).matches(url)) {
+            throw IllegalArgumentException("Firmware-Adresse fehlt oder zeigt nicht auf $FIRMWARE_ONLINE_FILE")
+        }
+        return url
+    }
+
+    /** Adresse ohne Zugangsdaten, für die Anzeige. */
+    fun hideCredentials(url: String) = Regex("""(\w+://[^/\s:@]+):[^/\s@]+@""").replace(url) { "${it.groupValues[1]}:***@" }
+
+    /** Prüft, ob 425v1 für diese Box in Frage kommt. Gibt (Modell, aktuelle Version) zurück. */
+    fun checkFirmwareTarget(bootValue: String?): Pair<String, Pair<Int, Int>> {
+        val boot = parseBootInfo(bootValue ?: "")
+        // Bewusst eng: nur die Bauart "G4-". Für G4Q kennt die App keine Datei,
+        // G4E und G4X wurden nie ausprobiert.
+        if (!boot.model.startsWith("G4-")) {
+            throw IllegalArgumentException("Update nur für Modelle 'G4-…', Box meldet '${boot.model.ifEmpty { "unbekannt" }}'")
+        }
+        val version = parseFirmwareVersion(boot.firmware)
+            ?: throw IllegalArgumentException("Firmwareversion nicht lesbar: '${boot.firmware}'")
+        if (version.first > FIRMWARE_ONLINE_VERSION.first ||
+            (version.first == FIRMWARE_ONLINE_VERSION.first && version.second >= FIRMWARE_ONLINE_VERSION.second)) {
+            throw IllegalArgumentException("Box hat bereits ${formatVersion(version)}, " +
+                "${formatVersion(FIRMWARE_ONLINE_VERSION)} wäre nicht neuer")
+        }
+        return boot.model to version
+    }
 }

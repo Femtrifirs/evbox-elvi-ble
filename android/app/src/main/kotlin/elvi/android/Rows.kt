@@ -211,6 +211,27 @@ private val editRaw: suspend (Ui, ElviApp) -> Unit = { ui, app ->
     }
 }
 
+private val editFirmware: suspend (Ui, ElviApp) -> Unit = { ui, app ->
+    val action = ui.choose("Firmware-Update", listOf(
+        "update" to "Update auf ${P.formatVersion(P.FIRMWARE_ONLINE_VERSION)} starten",
+        "url" to "Firmware-Adresse eintragen / ändern"))
+    if (action == "url") {
+        val url = ui.prompt("ftp://…/${P.FIRMWARE_ONLINE_FILE} (leer = löschen)", app.firmwareUrl, secret = true)
+        app.setFirmwareUrl(url)
+        ui.toast(if (app.firmwareUrl.isEmpty()) "Adresse gelöscht" else "Adresse gespeichert")
+    } else {
+        val (model, version) = app.firmwarePreflight()
+        val old = P.formatVersion(version)
+        val new = P.formatVersion(P.FIRMWARE_ONLINE_VERSION)
+        ui.confirm("$model: Firmware $old auf $new aktualisieren?",
+            "Fehlschlag kann die Box unbrauchbar machen. Nicht stromlos machen, nicht laden.", true)
+        if (ui.prompt("Zum Starten UPDATE eintippen").trim() != "UPDATE") {
+            throw IllegalArgumentException("Firmware-Update abgebrochen")
+        }
+        app.firmwareUpdate()
+    }
+}
+
 /** Box suchen und wählen; auch von Hand oder die Demo-Box. */
 suspend fun chooseBox(ui: Ui, app: ElviApp) {
     val devices = ui.busy("Suche Bluetooth-Geräte …") { app.scan() }
@@ -232,6 +253,10 @@ fun buildSections(): List<Section> = listOf(
     Section("Gerät", listOf(
         Row("Box", emptyList(), { it.address.ifEmpty { "keine gewählt – hier tippen" } }) { ui, app -> chooseBox(ui, app) },
         Row("Modell", listOf("evb_BootInfo"), simple("evb_BootInfo", ::bootText)),
+        Row("Firmware-Update", emptyList(), {
+            "online auf ${P.formatVersion(P.FIRMWARE_ONLINE_VERSION)}" +
+                if (it.firmwareUrl.isEmpty()) " – Adresse fehlt" else ""
+        }, editFirmware),
     )),
     Section("Backend (OCPP)", listOf(
         Row("Server-URL", listOf("evb_ServerURL"), simple("evb_ServerURL"), editUrl),

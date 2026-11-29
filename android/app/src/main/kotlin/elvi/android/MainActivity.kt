@@ -90,7 +90,7 @@ class MainActivity : Activity() {
     }
 
     private fun resumeLink() {
-        if (!host.userPaused) app.link.setPaused(false)
+        if (!app.userPaused) app.link.setPaused(false)
         if (!askedSetup) {
             askedSetup = true
             main.post { firstSetup() }
@@ -248,7 +248,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        menu.findItem(M_PAUSE)?.title = if (host.userPaused) "Verbindung fortsetzen" else "Verbindung pausieren"
+        menu.findItem(M_PAUSE)?.title = if (app.userPaused) "Verbindung fortsetzen" else "Verbindung pausieren"
         return super.onPrepareOptionsMenu(menu)
     }
 
@@ -256,7 +256,7 @@ class MainActivity : Activity() {
         when (item.itemId) {
             M_REFRESH -> {
                 if (app.address.isEmpty()) launchEdit { chooseBox(ui, app) } else {
-                    if (!host.userPaused) app.link.setPaused(false) // hebt auch einen Halt auf
+                    if (!app.userPaused) app.link.setPaused(false) // hebt auch einen Halt auf
                     app.refreshAll()
                 }
             }
@@ -272,8 +272,8 @@ class MainActivity : Activity() {
                 ui.toast(if (n > 0) "$n vorgemerkte Änderung(en) verworfen" else "Nichts vorgemerkt")
             }
             M_PAUSE -> {
-                host.userPaused = !host.userPaused
-                app.link.setPaused(host.userPaused)
+                app.userPaused = !app.userPaused
+                app.link.setPaused(app.userPaused)
             }
             M_LOG -> showLog()
             M_ABOUT -> ui.info("Hinweise", ABOUT)
@@ -345,7 +345,7 @@ class MainActivity : Activity() {
             "Benutzung auf eigene Gefahr, nur an der eigenen Box. Falsche Einstellungen können das Laden " +
             "verhindern, Garantie berühren oder die Elektroinstallation überlasten.\n\n" +
             "Erprobt wurde das Protokoll nur mit der Konsolenversion an einer Box (G4-WIFI, Firmware " +
-            "P0420B0420v1). Diese Android-App ist neu und noch an keiner echten Box ausprobiert. " +
+            "P0420B0420v1). Diese Android-App ist neu und noch an keiner echten Box ausprobiert. Das Firmware-Update wurde nie an einer echten Box ausgeführt. " +
             "Das Firmware-Update der Konsolenversion fehlt hier absichtlich.\n\n" +
             "Die Hersteller-App muss getrennt sein, solange diese App verbunden ist."
     }

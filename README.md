@@ -15,7 +15,7 @@ einer wackeligen Verbindung zurecht. Es läuft auch über SSH.
 > Laden verhindern, Garantie berühren oder die Elektroinstallation überlasten.
 
 > **Android:** Im Ordner [`android/`](android/README.md) gibt es eine Android-App mit
-> demselben Funktionsumfang (ohne Firmware-Update). Sie ist neu und noch nicht an einer
+> demselben Funktionsumfang (außer Adapterwahl und BlueZ-Sonderwegen, die es auf Android nicht gibt). Sie ist neu und noch nicht an einer
 > echten Box erprobt.
 
 ## Was ist erprobt, was nicht?
