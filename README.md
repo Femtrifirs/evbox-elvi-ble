@@ -14,6 +14,10 @@ einer wackeligen Verbindung zurecht. Es läuft auch über SSH.
 > **Benutzung auf eigene Gefahr**, nur an der eigenen Box. Falsche Einstellungen können das
 > Laden verhindern, Garantie berühren oder die Elektroinstallation überlasten.
 
+> **Android:** Im Ordner [`android/`](android/README.md) gibt es eine Android-App mit
+> demselben Funktionsumfang (ohne Firmware-Update). Sie ist neu und noch nicht an einer
+> echten Box erprobt.
+
 ## Was ist erprobt, was nicht?
 
 Erprobt wurde an **einer** Box: Modell `G4-WIFI-…`, Firmware `P0420B0420v1`, unter
